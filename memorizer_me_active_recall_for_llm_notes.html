@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>memorizer.me — Active Recall for Markdown &amp; LaTeX</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <!-- Marked.js (GitHub Flavored Markdown) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+  <!-- Highlight.js (Code Syntax Highlighting) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+
+  <style>
+    :root {
+      --reader-font-size: clamp(1rem, 2.6vw, 1.125rem);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide scrollbars on horizontal pill strip */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Distraction-Free Reader Prose */
+    .prose-study {
+      font-size: var(--reader-font-size);
+      line-height: 1.78;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .prose-study h1 {
+      font-size: clamp(1.45rem, 4vw, 1.9rem);
+      font-weight: 700;
+      margin-top: 0.25rem;
+      margin-bottom: 0.85rem;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+    .prose-study h2 {
+      font-size: clamp(1.2rem, 3.2vw, 1.42rem);
+      font-weight: 600;
+      margin-top: 1.6rem;
+      margin-bottom: 0.65rem;
+      letter-spacing: -0.015em;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .prose-study h3 {
+      font-size: clamp(1.05rem, 2.8vw, 1.2rem);
+      font-weight: 600;
+      margin-top: 1.25rem;
+      margin-bottom: 0.45rem;
+    }
+    .prose-study p {
+      margin-bottom: 1rem;
+    }
+    .prose-study ul {
+      list-style-type: disc;
+      padding-left: 1.35rem;
+      margin-bottom: 1rem;
+    }
+    .prose-study ol {
+      list-style-type: decimal;
+      padding-left: 1.35rem;
+      margin-bottom: 1rem;
+    }
+    .prose-study li {
+      margin-bottom: 0.4rem;
+    }
+    .prose-study blockquote {
+      border-left: 3px solid #6366f1;
+      padding: 0.6rem 0.95rem;
+      margin: 1.1rem 0;
+      border-radius: 0 0.65rem 0.65rem 0;
+      background: rgba(99, 102, 241, 0.06);
+    }
+    .dark .prose-study blockquote {
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    /* Responsive Tables (never overflow 360px phones) */
+    .table-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 1.15rem 0;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .prose-study table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9em;
+    }
+    .prose-study th, .prose-study td {
+      padding: 0.6rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      white-space: nowrap;
+    }
+    .prose-study th {
+      background: rgba(148, 163, 184, 0.1);
+      font-weight: 600;
+    }
+    .prose-study tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Code Blocks */
+    .prose-study code:not(pre code) {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86em;
+      padding: 0.14rem 0.36rem;
+      border-radius: 0.35rem;
+      background: rgba(148, 163, 184, 0.16);
+    }
+    .prose-study pre {
+      margin: 1.1rem 0;
+      border-radius: 0.85rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #0f172a;
+      padding: 0.95rem 1.05rem;
+      font-size: 0.84em;
+      line-height: 1.6;
+    }
+
+    /* KaTeX Overflow Prevention on Narrow Screens */
+    .katex-display-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 0.45rem 0;
+      margin: 0.65rem 0;
+    }
+    .katex {
+      font-size: 1.08em;
+    }
+
+    /* Touch-Friendly Interactive Word Tokens (No Sticky Hover Traps on Mobile) */
+    .mem-word {
+      display: inline;
+      border-radius: 0.3rem;
+      padding: 0.06rem 0.08rem;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      cursor: pointer;
+    }
+    .mem-word.is-first-letter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.91em;
+      letter-spacing: 0.02em;
+    }
+    .mem-word.is-cloaked {
+      background-color: #e2e8f0;
+      color: transparent;
+      user-select: none;
+      padding: 0.08rem 0.22rem;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+    }
+    .dark .mem-word.is-cloaked {
+      background-color: #1e293b;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28);
+    }
+    @media (hover: hover) {
+      .mem-word.is-cloaked:hover {
+        background-color: rgba(99, 102, 241, 0.16);
+        color: inherit;
+        box-shadow: none;
+      }
+    }
+    .mem-word.is-revealed,
+    .peek-active .mem-word.is-cloaked,
+    .peek-active .mem-word.is-first-letter {
+      background-color: rgba(99, 102, 241, 0.15) !important;
+      color: inherit !important;
+      font-family: inherit !important;
+      font-size: inherit !important;
+      letter-spacing: inherit !important;
+      box-shadow: none !important;
+    }
+
+    /* Touch-Friendly Math Recall Tokens */
+    .mem-math {
+      display: inline-block;
+      border-radius: 0.5rem;
+      transition: all 0.16s ease;
+      cursor: pointer;
+      vertical-align: middle;
+      padding: 0.08rem 0.25rem;
+    }
+    .mem-math-display {
+      display: block;
+      text-align: center;
+      margin: 0.35rem auto;
+      padding: 0.55rem 0.75rem;
+    }
+    .mem-math.math-blurred .katex {
+      filter: blur(7px);
+      opacity: 0.32;
+      user-select: none;
+      transition: filter 0.16s ease, opacity 0.16s ease;
+    }
+    .mem-math.math-blurred {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px dashed rgba(99, 102, 241, 0.42);
+    }
+    .mem-math.math-hint .katex {
+      filter: blur(3.2px);
+      opacity: 0.65;
+    }
+    .mem-math.math-hint {
+      background: rgba(99, 102, 241, 0.05);
+      border: 1px dashed rgba(99, 102, 241, 0.32);
+    }
+    @media (hover: hover) {
+      .mem-math:hover .katex {
+        filter: none;
+        opacity: 1;
+      }
+      .mem-math:hover {
+        background: rgba(99, 102, 241, 0.12);
+        border-color: transparent;
+      }
+    }
+    .mem-math.is-revealed .katex,
+    .peek-active .mem-math .katex {
+      filter: none !important;
+      opacity: 1 !important;
+    }
+    .mem-math.is-revealed,
+    .peek-active .mem-math {
+      background: rgba(99, 102, 241, 0.14) !important;
+      border-color: transparent !important;
+    }
+
+    /* Thumb-Friendly Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 28px;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    .dark input[type="range"]::-webkit-slider-runnable-track {
+      background: #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .dark input[type="range"]::-webkit-slider-thumb {
+      border-color: #0f172a;
+    }
+
+    /* Bottom Dock Safe-Area Padding */
+    .bottom-dock-pad {
+      padding-bottom: calc(0.75rem + var(--safe-bottom));
+    }
+    .reader-bottom-spacer {
+      padding-bottom: calc(9.5rem + var(--safe-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- =========================================================
+       1. MINIMALIST 56px TOP BAR (ZERO CLUTTER)
+       ========================================================= -->
+  <header class="sticky top-0 z-30 h-14 border-b border-slate-200/70 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-4 h-full flex items-center justify-between gap-2">
+      <!-- Left: Brand + Saved Notes Drawer Trigger -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="openNotesDrawerBtn" class="flex items-center gap-2 py-1.5 pr-2.5 pl-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-900 transition active:scale-[0.98]" title="Open Saved Notes">
+          <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">m.</span>
+          <span class="font-bold tracking-tight text-base text-slate-900 dark:text-white truncate">memorizer<span class="text-indigo-600 dark:text-indigo-400">.me</span></span>
+          <span id="notesCountBadge" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </button>
+      </div>
+
+      <!-- Right: Only 2 Primary Actions (+ Paste / Edit & More Settings Popover) -->
+      <div class="flex items-center gap-1.5 relative">
+        <button id="openEditorSheetBtn" class="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Paste / Edit</span>
+        </button>
+
+        <button id="moreMenuBtn" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center transition active:scale-95" aria-label="Display &amp; Recall Settings" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6h.01M12 12h.01M12 18h.01"/></svg>
+        </button>
+
+        <!-- Minimalist Settings Popover -->
+        <div id="settingsPopover" class="hidden absolute right-0 top-11 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3.5 z-50 flex flex-col gap-3 text-xs">
+          <!-- Font Size Aa Control -->
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-slate-600 dark:text-slate-300">Text Size</span>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              <button id="fontSmallerBtn" class="px-2.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200">A-</button>
+              <span id="fontScaleLabel" class="px-1.5 font-mono text-[11px] text-slate-500">100%</span>
+              <button id="fontLargerBtn" class="px-2.5 py-1 rounded-md hover:bg-white dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200">A+</button>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-slate-600 dark:text-slate-300">Appearance</span>
+            <button id="themeToggleBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 font-medium text-slate-800 dark:text-slate-200 transition">
+              <span id="themeStatusText">Dark Mode</span>
+            </button>
+          </div>
+
+          <!-- Math Mask Mode -->
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-slate-600 dark:text-slate-300">LaTeX Mask</span>
+            <button id="mathMaskCycleBtn" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium transition">
+              <span id="mathMaskLabel">Blur Mask</span>
+            </button>
+          </div>
+
+          <hr class="border-slate-100 dark:border-slate-800" />
+
+          <!-- Save & Reset Actions -->
+          <div class="flex items-center justify-between gap-2">
+            <button id="quickSaveBtn" class="flex-1 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">
+              Save Note
+            </button>
+            <button id="resetMasksBtn" class="flex-1 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">
+              Re-mask All
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-xs px-4"></div>
+
+  <!-- =========================================================
+       2. FULL-BLEED READING CANVAS & STAGE 5 RECALL VIEW
+       ========================================================= -->
+  <main class="flex-1 w-full max-w-[720px] mx-auto px-4 sm:px-6 pt-6 reader-bottom-spacer">
+
+    <!-- Subtle Note Title Header -->
+    <div class="mb-5 flex items-center justify-between gap-3">
+      <h1 id="activeNoteTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">
+        Bayes' Theorem &amp; Information Theory
+      </h1>
+      <span id="activeStageHint" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 shrink-0">
+        Read &amp; absorb
+      </span>
+    </div>
+
+    <!-- Stages 1–4: Clean Distraction-Free Study Canvas -->
+    <article id="studyCanvas" class="prose-study text-slate-800 dark:text-slate-100 select-text"></article>
+
+    <!-- Stage 5: Mobile-Stacked Blank Canvas Active Recall -->
+    <section id="blankRecallSection" class="hidden flex flex-col gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Write from memory</span>
+          <button id="clearRecallDraftBtn" class="text-xs font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 py-1 px-2">Clear</button>
+        </div>
+        <textarea
+          id="recallTextarea"
+          rows="7"
+          placeholder="Type everything you recall—key concepts, definitions, or formulas..."
+          class="w-full p-4 bg-transparent text-base leading-relaxed text-slate-900 dark:text-slate-100 placeholder-slate-400 resize-y focus:outline-none"
+        ></textarea>
+        <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <span id="recallScoreText" class="text-xs font-medium text-slate-500 dark:text-slate-400">Tap check when ready</span>
+          <button id="checkRecallBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+            Check Recall
+          </button>
+        </div>
+      </div>
+
+      <!-- Comparison Result Card (Revealed after tapping Check Recall) -->
+      <div id="recallComparisonCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-xs">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reference Match</span>
+          <button id="hideComparisonBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400">Hide</button>
+        </div>
+        <div id="recallComparisonBody" class="prose-study text-slate-800 dark:text-slate-100"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       3. FLOATING BOTTOM RECALL DOCK (THUMB-ZONE ERGONOMICS)
+       ========================================================= -->
+  <nav aria-label="Memorization Controls" class="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
+    <div class="max-w-[720px] mx-auto px-3 sm:px-4 bottom-dock-pad">
+      <div class="pointer-events-auto rounded-2xl bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-lg shadow-slate-950/10 p-2.5 flex flex-col gap-2">
+
+        <!-- Row 1: Scroll-Snap 5-Stage Pills + Hold-to-Peek Eye Button -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar snap-x py-0.5 flex-1" role="tablist">
+            <button data-stage="1" class="stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">1 Full</button>
+            <button data-stage="2" class="stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">2 Letters</button>
+            <button data-stage="3" class="stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">3 Starts</button>
+            <button data-stage="4" class="stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">4 Cloze</button>
+            <button data-stage="5" class="stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">5 Recall</button>
+          </div>
+
+          <!-- Thumb-Zone Hold-to-Peek Trigger -->
+          <button id="holdPeekBtn" class="shrink-0 h-9 px-3 rounded-xl bg-amber-500/15 active:bg-amber-500/30 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold select-none flex items-center gap-1.5 transition" title="Hold to temporarily reveal all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <span class="hidden sm:inline">Peek</span>
+          </button>
+        </div>
+
+        <!-- Row 2: Ultra-Slim Thumb Fade Slider (0% - 100%) -->
+        <div id="fadeSliderRow" class="flex items-center gap-3 px-1.5 pt-0.5 border-t border-slate-100 dark:border-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">Fade</span>
+          <input id="fadeSlider" type="range" min="0" max="100" value="0" aria-label="Progressive word fade percentage" class="flex-1" />
+          <span id="fadeValueBadge" class="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400 w-9 text-right shrink-0">0%</span>
+        </div>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       4. SLIDE-OVER / BOTTOM-SHEET EDITOR MODAL
+       ========================================================= -->
+  <div id="editorSheetBackdrop" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+
+      <!-- Sheet Handle & Header -->
+      <div class="px-5 pt-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <input
+            id="sheetTitleInput"
+            type="text"
+            placeholder="Note title..."
+            class="w-full bg-transparent font-bold text-base text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
+          />
+        </div>
+        <button id="closeEditorSheetBtn" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center shrink-0" aria-label="Close editor">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Quick Sample Topic Pills + Clipboard Paste -->
+      <div class="px-5 py-2.5 bg-slate-50/80 dark:bg-slate-950/50 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button id="pasteClipboardBtn" class="shrink-0 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 text-xs font-semibold flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>Paste Clipboard</span>
+        </button>
+        <button data-sample="bayes" class="sample-topic-btn shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-400">Calculus &amp; Bayes</button>
+        <button data-sample="transformer" class="sample-topic-btn shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-400">Transformer Attention</button>
+        <button data-sample="chem" class="sample-topic-btn shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-400">Organic Chem</button>
+        <button data-sample="python" class="sample-topic-btn shrink-0 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-400">Python Algorithms</button>
+      </div>
+
+      <!-- Distraction-Free Markdown + LaTeX Textarea -->
+      <textarea
+        id="sheetMarkdownInput"
+        spellcheck="false"
+        placeholder="Paste Markdown &amp; LaTeX from ChatGPT, Claude, or Gemini...&#10;&#10;Supports $inline$, $$display$$, \( ... \), \[ ... \], tables, and ```code``` blocks."
+        class="flex-1 w-full p-5 bg-transparent font-mono text-sm leading-relaxed text-slate-800 dark:text-slate-200 placeholder-slate-400 resize-none focus:outline-none min-h-[250px]"
+      ></textarea>
+
+      <!-- Sheet Footer Actions -->
+      <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 bottom-dock-pad">
+        <div class="flex items-center gap-2">
+          <button id="sheetClearBtn" class="px-3 py-2.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+            Clear
+          </button>
+          <button id="sheetSaveBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+            Save
+          </button>
+        </div>
+
+        <button id="sheetStartBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-semibold shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
+          <span>Start Memorizing</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       5. SLIDE-OVER SAVED NOTES DRAWER
+       ========================================================= -->
+  <div id="notesDrawerBackdrop" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex justify-start">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 h-full border-r border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
+      <div class="px-5 h-14 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-base text-slate-900 dark:text-white">Saved Notes</span>
+        <button id="closeNotesDrawerBtn" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center" aria-label="Close drawer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="savedNotesContainer" class="flex-1 overflow-y-auto p-4 flex flex-col gap-2.5"></div>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800 bottom-dock-pad">
+        <button id="drawerNewNoteBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
+          + New Study Note
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. SAMPLE TOPIC PRESETS
+         --------------------------------------------------------- */
+      const SAMPLES = {
+        bayes: {
+          title: "Bayes' Theorem & Euler's Identity",
+          content: `# Bayes' Theorem & Information Theory
+
+In probabilistic machine learning, **Bayes' Theorem** updates our prior belief $P(H)$ after observing evidence $E$:
+
+$$P(H \\mid E) = \\frac{P(E \\mid H) \\, P(H)}{P(E)}$$
+
+- $P(H \\mid E)$ is the **posterior probability** of hypothesis $H$ given evidence $E$.
+- $P(E \\mid H)$ is the **likelihood** of observing $E$ assuming $H$ is true.
+- $P(E) = \\sum_i P(E \\mid H_i) P(H_i)$ is the **marginal likelihood**.
+
+## Gaussian Integral & Euler's Identity
+
+The standard normal distribution integrates to unity via the **Gaussian integral**:
+
+$$\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}$$
+
+And **Euler's formula** links complex exponentials to trigonometry: $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$, yielding $e^{i\\pi} + 1 = 0$.`
+        },
+        transformer: {
+          title: "Scaled Dot-Product Attention",
+          content: `# Transformer Self-Attention
+
+Given queries $Q$, keys $K$, and values $V$ of dimension $d_k$, **Scaled Dot-Product Attention** is defined as:
+
+$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$
+
+### Why Scale by $\\sqrt{d_k}$?
+1. For large $d_k$, dot products $q \\cdot k$ grow large in magnitude, pushing the softmax function into regions with **vanishingly small gradients**.
+2. Scaling by $\\frac{1}{\\sqrt{d_k}}$ keeps variance at $1$ when components of $q$ and $k$ are independent unit-variance random variables.
+
+| Component | Shape | Role |
+| :--- | :--- | :--- |
+| **Query ($Q$)** | $(n, d_k)$ | What the current token is looking for |
+| **Key ($K$)** | $(m, d_k)$ | What each context token advertises |
+| **Value ($V$)** | $(m, d_v)$ | Information aggregated by attention weights |`
+        },
+        chem: {
+          title: "Gibbs Free Energy & Nernst Equation",
+          content: `# Chemical Thermodynamics
+
+Spontaneity at constant temperature $T$ and pressure $P$ is governed by **Gibbs Free Energy**:
+
+$$\\Delta G = \\Delta H - T\\Delta S$$
+
+- When $\\Delta G < 0$, the forward reaction is **exergonic** (spontaneous).
+- At equilibrium ($\\Delta G = 0$), standard free energy relates to the equilibrium constant $K_{\\text{eq}}$:
+
+$$\\Delta G^\\circ = -RT \\ln K_{\\text{eq}}$$
+
+### The Nernst Equation
+For an electrochemical cell transferring $n$ moles of electrons:
+
+$$E = E^\\circ - \\frac{RT}{nF} \\ln Q$$`
+        },
+        python: {
+          title: "Binary Search & Master Theorem",
+          content: `# Divide-and-Conquer Complexity
+
+The **Master Theorem** solves recurrences of the form $T(n) = aT(n/b) + f(n)$ where $a \\ge 1$ and $b > 1$:
+
+$$T(n) = \\Theta\\left(n^{\\log_b a} \\log n\\right) \\quad \\text{when } f(n) = \\Theta\\left(n^{\\log_b a}\\right)$$
+
+### Iterative Binary Search ($O(\\log n)$)
+
+\`\`\`python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+\`\`\``
+        }
+      };
+
+      /* ---------------------------------------------------------
+         2. STATE & STORAGE KEYS
+         --------------------------------------------------------- */
+      const STORAGE_KEY = 'memorizer_me_notes_v2';
+      const THEME_KEY = 'memorizer_me_theme_v2';
+
+      const state = {
+        currentNoteId: null,
+        title: SAMPLES.bayes.title,
+        markdown: SAMPLES.bayes.content,
+        stage: 1, // 1..5
+        fadePercent: 0, // 0..100
+        mathMaskMode: 'blur', // 'blur' | 'hint' | 'visible'
+        fontScale: 100, // 85..130
+        isPeeking: false,
+        savedNotes: []
+      };
+
+      /* ---------------------------------------------------------
+         3. DOM REFERENCES
+         --------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        openNotesDrawerBtn: $('openNotesDrawerBtn'),
+        notesCountBadge: $('notesCountBadge'),
+        openEditorSheetBtn: $('openEditorSheetBtn'),
+        moreMenuBtn: $('moreMenuBtn'),
+        settingsPopover: $('settingsPopover'),
+        fontSmallerBtn: $('fontSmallerBtn'),
+        fontLargerBtn: $('fontLargerBtn'),
+        fontScaleLabel: $('fontScaleLabel'),
+        themeToggleBtn: $('themeToggleBtn'),
+        themeStatusText: $('themeStatusText'),
+        mathMaskCycleBtn: $('mathMaskCycleBtn'),
+        mathMaskLabel: $('mathMaskLabel'),
+        quickSaveBtn: $('quickSaveBtn'),
+        resetMasksBtn: $('resetMasksBtn'),
+
+        activeNoteTitle: $('activeNoteTitle'),
+        activeStageHint: $('activeStageHint'),
+        studyCanvas: $('studyCanvas'),
+        blankRecallSection: $('blankRecallSection'),
+        recallTextarea: $('recallTextarea'),
+        clearRecallDraftBtn: $('clearRecallDraftBtn'),
+        recallScoreText: $('recallScoreText'),
+        checkRecallBtn: $('checkRecallBtn'),
+        recallComparisonCard: $('recallComparisonCard'),
+        hideComparisonBtn: $('hideComparisonBtn'),
+        recallComparisonBody: $('recallComparisonBody'),
+
+        stagePills: document.querySelectorAll('.stage-pill'),
+        holdPeekBtn: $('holdPeekBtn'),
+        fadeSliderRow: $('fadeSliderRow'),
+        fadeSlider: $('fadeSlider'),
+        fadeValueBadge: $('fadeValueBadge'),
+
+        editorSheetBackdrop: $('editorSheetBackdrop'),
+        sheetTitleInput: $('sheetTitleInput'),
+        closeEditorSheetBtn: $('closeEditorSheetBtn'),
+        pasteClipboardBtn: $('pasteClipboardBtn'),
+        sampleTopicBtns: document.querySelectorAll('.sample-topic-btn'),
+        sheetMarkdownInput: $('sheetMarkdownInput'),
+        sheetClearBtn: $('sheetClearBtn'),
+        sheetSaveBtn: $('sheetSaveBtn'),
+        sheetStartBtn: $('sheetStartBtn'),
+
+        notesDrawerBackdrop: $('notesDrawerBackdrop'),
+        closeNotesDrawerBtn: $('closeNotesDrawerBtn'),
+        savedNotesContainer: $('savedNotesContainer'),
+        drawerNewNoteBtn: $('drawerNewNoteBtn'),
+
+        toastContainer: $('toastContainer')
+      };
+
+      /* ---------------------------------------------------------
+         4. TOAST FEEDBACK
+         --------------------------------------------------------- */
+      function showToast(msg) {
+        const el = document.createElement('div');
+        el.className = 'px-3.5 py-2 rounded-full bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-medium shadow-lg border border-slate-700/60 transition-all duration-200 opacity-0 -translate-y-2';
+        el.textContent = msg;
+        els.toastContainer.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+        setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => el.remove(), 200);
+        }, 2000);
+      }
+
+      /* ---------------------------------------------------------
+         5. MATH-SAFE MARKDOWN + KATEX RENDERER
+         --------------------------------------------------------- */
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderMarkdownWithMath(rawText) {
+        if (!rawText || !rawText.trim()) {
+          return '<p class="text-slate-400 italic">Tap <strong>+ Paste / Edit</strong> above to add your notes.</p>';
+        }
+
+        const codeSlots = [];
+        const mathSlots = [];
+
+        // Protect fenced & inline code first
+        let text = rawText.replace(/```[\s\S]*?```/g, (m) => {
+          const token = `@@CODE_${codeSlots.length}@@`;
+          codeSlots.push(m);
+          return token;
+        });
+        text = text.replace(/`[^`\n]+`/g, (m) => {
+          const token = `@@CODE_${codeSlots.length}@@`;
+          codeSlots.push(m);
+          return token;
+        });
+
+        // Protect display math $$...$$ and \[...\]
+        text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
+          const token = `@@MATHB_${mathSlots.length}@@`;
+          mathSlots.push({ tex: tex.trim(), display: true });
+          return token;
+        });
+        text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, tex) => {
+          const token = `@@MATHB_${mathSlots.length}@@`;
+          mathSlots.push({ tex: tex.trim(), display: true });
+          return token;
+        });
+
+        // Protect inline math \(...\) and $...$
+        text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, tex) => {
+          const token = `@@MATHI_${mathSlots.length}@@`;
+          mathSlots.push({ tex: tex.trim(), display: false });
+          return token;
+        });
+        text = text.replace(/(?<!\\)\$(?!\s)((?:\\.|[^$\n\\])+?)(?<!\s)\$/g, (_, tex) => {
+          const token = `@@MATHI_${mathSlots.length}@@`;
+          mathSlots.push({ tex: tex.trim(), display: false });
+          return token;
+        });
+
+        // Restore code blocks for Marked
+        text = text.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeSlots[Number(idx)]);
+
+        marked.setOptions({
+          gfm: true,
+          breaks: true,
+          highlight: (code, lang) => {
+            if (window.hljs) {
+              if (lang && hljs.getLanguage(lang)) {
+                return hljs.highlight(code, { language: lang }).value;
+              }
+              return hljs.highlightAuto(code).value;
+            }
+            return code;
+          }
+        });
+
+        let html = marked.parse(text);
+
+        // Wrap tables in mobile horizontal scroll container
+        html = html.replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table-scroll-wrap"><table>$1</table></div>');
+
+        // Render KaTeX formulas
+        html = html.replace(/@@(MATHB|MATHI)_(\d+)@@/g, (_, kind, idx) => {
+          const item = mathSlots[Number(idx)];
+          if (!item) return '';
+          let katexHtml = '';
+          try {
+            katexHtml = katex.renderToString(item.tex, {
+              displayMode: item.display,
+              throwOnError: false,
+              output: 'html'
+            });
+          } catch (e) {
+            katexHtml = `<code class="text-rose-500">${escapeHtml(item.tex)}</code>`;
+          }
+
+          if (item.display) {
+            return `<div class="katex-display-wrapper"><span class="mem-math mem-math-display" role="button" tabindex="0" aria-label="Toggle formula">${katexHtml}</span></div>`;
+          }
+          return `<span class="mem-math mem-math-inline" role="button" tabindex="0" aria-label="Toggle formula">${katexHtml}</span>`;
+        });
+
+        return html;
+      }
+
+      /* ---------------------------------------------------------
+         6. DETERMINISTIC HASH & INTERACTIVE TOKENIZER
+         --------------------------------------------------------- */
+      function wordHash(index, text) {
+        let h = (index + 1) * 2654435761;
+        for (let i = 0; i < text.length; i++) {
+          h = ((h ^ text.charCodeAt(i)) * 16777619) >>> 0;
+        }
+        return (h % 100) + 1;
+      }
+
+      function formatFirstLetter(word) {
+        if (word.length <= 1) return word;
+        return word.charAt(0) + '_'.repeat(Math.min(word.length - 1, 6));
+      }
+
+      function buildInteractiveCanvas() {
+        els.studyCanvas.innerHTML = renderMarkdownWithMath(state.markdown);
+        if (window.hljs) {
+          els.studyCanvas.querySelectorAll('pre code').forEach((b) => hljs.highlightElement(b));
+        }
+
+        const blockCounters = new WeakMap();
+        let globalIdx = 0;
+
+        function getBlockParent(node) {
+          let curr = node.parentElement;
+          while (curr && curr !== els.studyCanvas) {
+            if (['P', 'LI', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'TD', 'TH'].includes(curr.tagName)) {
+              return curr;
+            }
+            curr = curr.parentElement;
+          }
+          return els.studyCanvas;
+        }
+
+        function walk(node) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            const tag = node.tagName;
+            if (tag === 'PRE' || tag === 'CODE' || node.classList.contains('mem-math') || node.classList.contains('katex')) {
+              return;
+            }
+            Array.from(node.childNodes).forEach(walk);
+            return;
+          }
+
+          if (node.nodeType === Node.TEXT_NODE && node.nodeValue && node.nodeValue.trim()) {
+            const blockEl = getBlockParent(node);
+            const parts = node.nodeValue.split(/(\s+)/);
+            const frag = document.createDocumentFragment();
+
+            parts.forEach((part) => {
+              if (!part) return;
+              if (/^\s+$/.test(part)) {
+                frag.appendChild(document.createTextNode(part));
+                return;
+              }
+
+              const match = part.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}’'-]+)([^\p{L}\p{N}]*)$/u);
+              if (!match) {
+                frag.appendChild(document.createTextNode(part));
+                return;
+              }
+
+              const [, lead, core, trail] = match;
+              if (lead) frag.appendChild(document.createTextNode(lead));
+
+              const pos = (blockCounters.get(blockEl) || 0) + 1;
+              blockCounters.set(blockEl, pos);
+
+              const span = document.createElement('span');
+              span.className = 'mem-word';
+              span.dataset.original = core;
+              span.dataset.idx = String(globalIdx++);
+              span.dataset.pos = String(pos);
+              span.textContent = core;
+
+              // Tap word to toggle reveal cleanly on touch & click
+              span.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (span.classList.contains('is-revealed')) {
+                  span.classList.remove('is-revealed');
+                  applyWordMask(span);
+                } else {
+                  span.classList.add('is-revealed');
+                  span.textContent = span.dataset.original;
+                }
+              });
+
+              frag.appendChild(span);
+              if (trail) frag.appendChild(document.createTextNode(trail));
+            });
+
+            node.parentNode.replaceChild(frag, node);
+          }
+        }
+
+        walk(els.studyCanvas);
+
+        els.studyCanvas.querySelectorAll('.mem-math').forEach((mathEl) => {
+          mathEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            mathEl.classList.toggle('is-revealed');
+          });
+        });
+
+        applyMasking();
+      }
+
+      /* ---------------------------------------------------------
+         7. APPLY PROGRESSIVE MASKING RULES
+         --------------------------------------------------------- */
+      function applyWordMask(span) {
+        const orig = span.dataset.original;
+        const idx = Number(span.dataset.idx);
+        const pos = Number(span.dataset.pos);
+
+        span.classList.remove('is-first-letter', 'is-cloaked', 'is-revealed');
+        span.textContent = orig;
+
+        if (state.stage === 1) {
+          if (state.fadePercent > 0 && wordHash(idx, orig) <= state.fadePercent) {
+            span.classList.add('is-cloaked');
+          }
+          return;
+        }
+        if (state.stage === 2) {
+          span.classList.add('is-first-letter');
+          span.textContent = formatFirstLetter(orig);
+          return;
+        }
+        if (state.stage === 3) {
+          if (pos > 2) span.classList.add('is-cloaked');
+          return;
+        }
+        if (state.stage === 4) {
+          span.classList.add('is-cloaked');
+        }
+      }
+
+      function applyMasking() {
+        els.studyCanvas.querySelectorAll('.mem-word').forEach(applyWordMask);
+
+        const maskMath = (state.stage >= 2 || state.fadePercent >= 35) && state.mathMaskMode !== 'visible';
+        els.studyCanvas.querySelectorAll('.mem-math').forEach((el) => {
+          el.classList.remove('math-blurred', 'math-hint', 'is-revealed');
+          if (maskMath) {
+            el.classList.add(state.mathMaskMode === 'blur' ? 'math-blurred' : 'math-hint');
+          }
+        });
+      }
+
+      /* ---------------------------------------------------------
+         8. STAGE SWITCHING & UI SYNC
+         --------------------------------------------------------- */
+      const STAGE_HINTS = {
+        1: 'Read & absorb',
+        2: 'First-letter cues · tap word to peek',
+        3: 'Line starts · tap masked text to peek',
+        4: 'Full cloze · tap pill or hold Peek',
+        5: 'Active recall from blank slate'
+      };
+
+      function setStage(newStage) {
+        state.stage = Math.max(1, Math.min(5, Number(newStage)));
+
+        const defaultFades = { 1: 0, 2: 45, 3: 70, 4: 100, 5: 100 };
+        state.fadePercent = defaultFades[state.stage];
+        els.fadeSlider.value = String(state.fadePercent);
+        els.fadeValueBadge.textContent = `${state.fadePercent}%`;
+        els.activeStageHint.textContent = STAGE_HINTS[state.stage];
+
+        els.stagePills.forEach((pill) => {
+          const active = Number(pill.dataset.stage) === state.stage;
+          pill.className = active
+            ? 'stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-xs transition'
+            : 'stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        });
+
+        if (state.stage === 5) {
+          els.studyCanvas.classList.add('hidden');
+          els.fadeSliderRow.classList.add('hidden');
+          els.holdPeekBtn.classList.add('hidden');
+          els.blankRecallSection.classList.remove('hidden');
+          els.recallComparisonCard.classList.add('hidden');
+          els.recallScoreText.textContent = 'Tap check when ready';
+        } else {
+          els.blankRecallSection.classList.add('hidden');
+          els.studyCanvas.classList.remove('hidden');
+          els.fadeSliderRow.classList.remove('hidden');
+          els.holdPeekBtn.classList.remove('hidden');
+          applyMasking();
+        }
+      }
+
+      /* ---------------------------------------------------------
+         9. STAGE 5: BLANK CANVAS RECALL CHECK
+         --------------------------------------------------------- */
+      function runRecallCheck() {
+        const draft = els.recallTextarea.value.toLowerCase();
+        const recalledSet = new Set((draft.match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length > 2));
+
+        els.recallComparisonBody.innerHTML = renderMarkdownWithMath(state.markdown);
+        if (window.hljs) {
+          els.recallComparisonBody.querySelectorAll('pre code').forEach((b) => hljs.highlightElement(b));
+        }
+
+        let total = 0;
+        let matched = 0;
+
+        function highlight(node) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            if (['PRE', 'CODE'].includes(node.tagName) || node.classList.contains('mem-math') || node.classList.contains('katex')) {
+              return;
+            }
+            Array.from(node.childNodes).forEach(highlight);
+            return;
+          }
+          if (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) {
+            const parts = node.nodeValue.split(/(\s+)/);
+            const frag = document.createDocumentFragment();
+            parts.forEach((p) => {
+              const clean = p.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+              if (clean.length > 2) {
+                total++;
+                const span = document.createElement('span');
+                span.textContent = p;
+                if (recalledSet.has(clean)) {
+                  matched++;
+                  span.className = 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 rounded px-0.5';
+                } else {
+                  span.className = 'bg-rose-500/15 text-rose-800 dark:text-rose-200 rounded px-0.5';
+                }
+                frag.appendChild(span);
+              } else {
+                frag.appendChild(document.createTextNode(p));
+              }
+            });
+            node.parentNode.replaceChild(frag, node);
+          }
+        }
+
+        highlight(els.recallComparisonBody);
+        const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+        els.recallScoreText.innerHTML = `Recalled <strong class="text-indigo-600 dark:text-indigo-400">${pct}%</strong> (${matched}/${total} key words)`;
+        els.recallComparisonCard.classList.remove('hidden');
+        els.recallComparisonCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      /* ---------------------------------------------------------
+         10. SAVED NOTES LIBRARY (LOCALSTORAGE)
+         --------------------------------------------------------- */
+      function loadNotes() {
+        try {
+          state.savedNotes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) {
+          state.savedNotes = [];
+        }
+        els.notesCountBadge.textContent = String(state.savedNotes.length);
+      }
+
+      function persistNotes() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedNotes));
+        els.notesCountBadge.textContent = String(state.savedNotes.length);
+      }
+
+      function saveNote(title, content) {
+        const cleanTitle = (title || '').trim() || 'Untitled Note';
+        if (!content || !content.trim()) {
+          showToast('Note is empty');
+          return;
+        }
+        const dateStr = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        if (state.currentNoteId) {
+          const item = state.savedNotes.find((n) => n.id === state.currentNoteId);
+          if (item) {
+            item.title = cleanTitle;
+            item.content = content;
+            item.date = dateStr;
+          } else {
+            state.savedNotes.unshift({ id: state.currentNoteId, title: cleanTitle, content, date: dateStr });
+          }
+        } else {
+          state.currentNoteId = 'n_' + Date.now();
+          state.savedNotes.unshift({ id: state.currentNoteId, title: cleanTitle, content, date: dateStr });
+        }
+        persistNotes();
+        showToast('Saved to library');
+      }
+
+      function renderDrawerNotes() {
+        if (state.savedNotes.length === 0) {
+          els.savedNotesContainer.innerHTML = `
+            <div class="text-center py-12 text-slate-400 text-xs">
+              <p class="font-medium text-sm text-slate-500 dark:text-slate-400">No saved notes yet</p>
+              <p class="mt-1">Save notes from the editor or settings menu.</p>
+            </div>
+          `;
+          return;
+        }
+
+        els.savedNotesContainer.innerHTML = '';
+        state.savedNotes.forEach((note) => {
+          const row = document.createElement('div');
+          row.className = 'p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="min-w-0 flex-1 cursor-pointer" data-open-id="${note.id}">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(note.title)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(note.date)}</div>
+            </div>
+            <button data-del-id="${note.id}" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10" aria-label="Delete note">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          `;
+          row.querySelector('[data-open-id]').addEventListener('click', () => {
+            state.currentNoteId = note.id;
+            state.title = note.title;
+            state.markdown = note.content;
+            els.activeNoteTitle.textContent = state.title;
+            buildInteractiveCanvas();
+            setStage(1);
+            els.notesDrawerBackdrop.classList.add('hidden');
+          });
+          row.querySelector('[data-del-id]').addEventListener('click', () => {
+            state.savedNotes = state.savedNotes.filter((n) => n.id !== note.id);
+            if (state.currentNoteId === note.id) state.currentNoteId = null;
+            persistNotes();
+            renderDrawerNotes();
+            showToast('Deleted note');
+          });
+          els.savedNotesContainer.appendChild(row);
+        });
+      }
+
+      /* ---------------------------------------------------------
+         11. THEME & TYPOGRAPHY CONTROLS
+         --------------------------------------------------------- */
+      function setDarkMode(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        els.themeStatusText.textContent = isDark ? 'Dark' : 'Light';
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      function updateFontScale(delta) {
+        state.fontScale = Math.max(85, Math.min(130, state.fontScale + delta));
+        els.fontScaleLabel.textContent = `${state.fontScale}%`;
+        const rem = (state.fontScale / 100).toFixed(2);
+        document.documentElement.style.setProperty('--reader-font-size', `clamp(${rem}rem, 2.6vw, ${(Number(rem) * 1.12).toFixed(2)}rem)`);
+      }
+
+      /* ---------------------------------------------------------
+         12. EVENT WIRING
+         --------------------------------------------------------- */
+      // Top Bar & Settings Popover
+      els.moreMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.settingsPopover.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!els.settingsPopover.contains(e.target) && e.target !== els.moreMenuBtn) {
+          els.settingsPopover.classList.add('hidden');
+        }
+      });
+
+      els.fontSmallerBtn.addEventListener('click', () => updateFontScale(-10));
+      els.fontLargerBtn.addEventListener('click', () => updateFontScale(10));
+      els.themeToggleBtn.addEventListener('click', () => {
+        setDarkMode(!document.documentElement.classList.contains('dark'));
+      });
+
+      els.mathMaskCycleBtn.addEventListener('click', () => {
+        const order = ['blur', 'hint', 'visible'];
+        const names = { blur: 'Blur Mask', hint: 'Subtle Hint', visible: 'Visible' };
+        state.mathMaskMode = order[(order.indexOf(state.mathMaskMode) + 1) % order.length];
+        els.mathMaskLabel.textContent = names[state.mathMaskMode];
+        applyMasking();
+      });
+
+      els.quickSaveBtn.addEventListener('click', () => {
+        saveNote(state.title, state.markdown);
+        els.settingsPopover.classList.add('hidden');
+      });
+
+      els.resetMasksBtn.addEventListener('click', () => {
+        applyMasking();
+        els.settingsPopover.classList.add('hidden');
+        showToast('Re-masked all items');
+      });
+
+      // Editor Sheet Modal
+      function openEditorSheet() {
+        els.sheetTitleInput.value = state.title;
+        els.sheetMarkdownInput.value = state.markdown;
+        els.editorSheetBackdrop.classList.remove('hidden');
+      }
+      function closeEditorSheet() {
+        els.editorSheetBackdrop.classList.add('hidden');
+      }
+
+      els.openEditorSheetBtn.addEventListener('click', openEditorSheet);
+      els.closeEditorSheetBtn.addEventListener('click', closeEditorSheet);
+      els.editorSheetBackdrop.addEventListener('click', (e) => {
+        if (e.target === els.editorSheetBackdrop) closeEditorSheet();
+      });
+
+      els.pasteClipboardBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clip = await navigator.clipboard.readText();
+            if (clip) {
+              els.sheetMarkdownInput.value = clip;
+              showToast('Pasted from clipboard');
+              return;
+            }
+          }
+        } catch (_) {}
+        els.sheetMarkdownInput.focus();
+        showToast('Long-press or Ctrl/Cmd+V to paste');
+      });
+
+      els.sampleTopicBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sample = SAMPLES[btn.dataset.sample];
+          if (sample) {
+            state.currentNoteId = null;
+            els.sheetTitleInput.value = sample.title;
+            els.sheetMarkdownInput.value = sample.content;
+          }
+        });
+      });
+
+      els.sheetClearBtn.addEventListener('click', () => {
+        state.currentNoteId = null;
+        els.sheetTitleInput.value = '';
+        els.sheetMarkdownInput.value = '';
+        els.sheetMarkdownInput.focus();
+      });
+
+      els.sheetSaveBtn.addEventListener('click', () => {
+        state.title = els.sheetTitleInput.value.trim() || 'Untitled Note';
+        state.markdown = els.sheetMarkdownInput.value;
+        saveNote(state.title, state.markdown);
+      });
+
+      els.sheetStartBtn.addEventListener('click', () => {
+        state.title = els.sheetTitleInput.value.trim() || 'Untitled Note';
+        state.markdown = els.sheetMarkdownInput.value;
+        els.activeNoteTitle.textContent = state.title;
+        buildInteractiveCanvas();
+        setStage(1);
+        closeEditorSheet();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Saved Notes Drawer
+      els.openNotesDrawerBtn.addEventListener('click', () => {
+        renderDrawerNotes();
+        els.notesDrawerBackdrop.classList.remove('hidden');
+      });
+      els.closeNotesDrawerBtn.addEventListener('click', () => els.notesDrawerBackdrop.classList.add('hidden'));
+      els.notesDrawerBackdrop.addEventListener('click', (e) => {
+        if (e.target === els.notesDrawerBackdrop) els.notesDrawerBackdrop.classList.add('hidden');
+      });
+      els.drawerNewNoteBtn.addEventListener('click', () => {
+        els.notesDrawerBackdrop.classList.add('hidden');
+        state.currentNoteId = null;
+        els.sheetTitleInput.value = '';
+        els.sheetMarkdownInput.value = '';
+        els.editorSheetBackdrop.classList.remove('hidden');
+      });
+
+      // Bottom Recall Dock Controls
+      els.stagePills.forEach((pill) => {
+        pill.addEventListener('click', () => setStage(Number(pill.dataset.stage)));
+      });
+
+      els.fadeSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.fadePercent = val;
+        els.fadeValueBadge.textContent = `${val}%`;
+        if (state.stage !== 1) {
+          state.stage = 1;
+          els.stagePills.forEach((p) => {
+            const isOne = Number(p.dataset.stage) === 1;
+            p.className = isOne
+              ? 'stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-xs transition'
+              : 'stage-pill snap-start shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+          });
+          els.activeStageHint.textContent = val === 0 ? 'Read & absorb' : `Custom fade (${val}%)`;
+        } else {
+          els.activeStageHint.textContent = val === 0 ? 'Read & absorb' : `Custom fade (${val}%)`;
+        }
+        applyMasking();
+      });
+
+      // Hold-to-Peek (Touch + Mouse + Spacebar)
+      const startPeek = () => {
+        state.isPeeking = true;
+        els.studyCanvas.classList.add('peek-active');
+        els.studyCanvas.querySelectorAll('.mem-word.is-first-letter').forEach((w) => {
+          w.textContent = w.dataset.original;
+        });
+      };
+      const stopPeek = () => {
+        if (!state.isPeeking) return;
+        state.isPeeking = false;
+        els.studyCanvas.classList.remove('peek-active');
+        els.studyCanvas.querySelectorAll('.mem-word.is-first-letter').forEach((w) => {
+          if (!w.classList.contains('is-revealed')) {
+            w.textContent = formatFirstLetter(w.dataset.original);
+          }
+        });
+      };
+
+      els.holdPeekBtn.addEventListener('mousedown', startPeek);
+      els.holdPeekBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startPeek(); }, { passive: false });
+      window.addEventListener('mouseup', stopPeek);
+      window.addEventListener('touchend', stopPeek);
+
+      // Stage 5 Controls
+      els.clearRecallDraftBtn.addEventListener('click', () => {
+        els.recallTextarea.value = '';
+        els.recallComparisonCard.classList.add('hidden');
+        els.recallScoreText.textContent = 'Tap check when ready';
+      });
+      els.checkRecallBtn.addEventListener('click', runRecallCheck);
+      els.hideComparisonBtn.addEventListener('click', () => els.recallComparisonCard.classList.add('hidden'));
+
+      // Desktop Keyboard Shortcuts (ignored when typing in inputs/textareas)
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); setStage(state.stage + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); setStage(state.stage - 1); }
+        else if (e.code === 'Space') { e.preventDefault(); if (!state.isPeeking) startPeek(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') stopPeek();
+      });
+
+      /* ---------------------------------------------------------
+         13. INITIALIZE ON LOAD
+         --------------------------------------------------------- */
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setDarkMode(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+      loadNotes();
+      els.activeNoteTitle.textContent = state.title;
+      buildInteractiveCanvas();
+      setStage(1);
+    })();
+  </script>
+</body>
+</html>
